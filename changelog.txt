@@ -1,0 +1,24 @@
+WebSocket Migration Changelog
+
+1. Server Refactoring (Java)
+   - Renamed `TcpServerApplication` to `WsServerApplication`.
+   - Renamed `TcpProperties` to `WsProperties` and updated configuration prefix from `tcp.server.*` to `ws.server.*` in `application.properties`.
+   - Replaced raw ServerSocket loop (`TcpGateway`) with a new WebSocket endpoint structure (`WsGateway` and `WsClientHandler`).
+   - `WsClientHandler` annotated with `@ServerEndpoint("/ws")` replaces the legacy `ClientHandler`. It maintains the same binary framing protocol `[1B type][4B len][payload]`.
+   - Increased WebSocket max message buffer size in `WsClientHandler` `@OnOpen` to 25MB for binary messages and 1MB for text messages to handle large 6MB+ images without crashing (fixes `1009` errors).
+   - `AdminPanel` and `ImageProcessorService` were updated to use `WsGateway` and `WsClientHandler` seamlessly without changing any core logic.
+   - Cleared all in-line comments across all Java files to clean up the codebase.
+
+2. Client Refactoring (Python)
+   - Created a new `requirements.txt` to include `websockets>=12.0`.
+   - Rewrote `main.py` to use `asyncio` and `websockets` for managing the WebSocket connection (`ws_session`, `ws_reader`, `ws_sender`) running as a daemon thread.
+   - Removed the `sock` parameter from `network.py`; frames are now pushed thread-safely into an `asyncio.Queue` (`state._send_queue`).
+   - `receiver.py` now runs as an `async` coroutine receiving from the `asyncio.Queue`.
+   - Maintained all existing command logic (MSG, MSGG, IMAGE, LOOPIMAGE, FASTLOOPIMAGE, AUTOIMAGE) in `sender.py` unaltered.
+   - Replaced all British spellings (e.g., `recognised`, `initialised`) with American spellings to resolve IDE warnings.
+   - Cleared all comments and docstrings using an AST transformer to clean up the codebase.
+
+3. Project Structure
+   - Deleted the obsolete `TcpGateway.java` and `ClientHandler.java` files.
+   - Upgraded `spring-boot-starter-parent` in `pom.xml` to `3.5.14` to resolve end-of-life support warnings.
+   - Added `spring-boot-configuration-processor` to `pom.xml` to generate configuration metadata for custom properties in `application.properties`.

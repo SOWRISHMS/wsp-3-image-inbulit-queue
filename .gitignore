@@ -1,0 +1,13 @@
+target/
+.idea/
+*.iml
+*.log
+.env
+
+data/*.json
+clients/**/*.log
+
+server/target/
+clients/target/
+
+*.class
